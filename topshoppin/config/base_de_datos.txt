@@ -1,0 +1,124 @@
+CREATE DATABASE IF NOT EXISTS `topshoppin` 
+DEFAULT CHARACTER SET utf8mb4 
+COLLATE utf8mb4_general_ci;
+
+USE `topshoppin`;
+
+-- --------------------------------------------------------
+-- TABLA cliente
+-- --------------------------------------------------------
+
+CREATE TABLE `cliente` (
+  `id_cliente` INT(11) NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(100) NOT NULL,
+  `contraseña` VARCHAR(255) NOT NULL,
+  `rol` ENUM('administrador','cliente') NOT NULL DEFAULT 'cliente',
+  PRIMARY KEY (`id_cliente`),
+  UNIQUE KEY `email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `cliente` (`id_cliente`, `nombre`, `email`, `contraseña`, `rol`) VALUES
+(1, 'Admin', 'admin@topshoppin.com', '$2y$10$92hF7sK1/22K9V4z1n4mE.g1v3.P2m/N.iB9K8L6c7uD0X4k4g4P.', 'administrador'),
+(2, 'Adrian', 'adrian.david.sequea@gmail.com', '$2y$10$ZZLf/rVffHh/H6hAjqzzSm00KGN3N8fhny7f1bdeVMf56...', 'cliente'),
+(3, 'David', 'david.sequea@gmail.com', '$2y$10$SmM5.Gi30C3.8piPNQCne8.0SPiWwW6w0VcLszCMN.de...', 'cliente');
+
+-- --------------------------------------------------------
+-- TABLA categoria
+-- --------------------------------------------------------
+
+CREATE TABLE `categoria` (
+  `id_categoria` INT(11) NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  PRIMARY KEY (`id_categoria`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `categoria` (`id_categoria`, `nombre`) VALUES
+(1, 'Caballero'),
+(2, 'Dama'),
+(3, 'Niños'),
+(4, 'Unisex'),
+(5, 'Conjuntos');
+
+-- --------------------------------------------------------
+-- TABLA producto
+-- --------------------------------------------------------
+
+CREATE TABLE `producto` (
+  `id_producto` INT(11) NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(100) NOT NULL,
+  `descripcion` TEXT,
+  `precio` DECIMAL(10,2) NOT NULL,
+  `id_categoria` INT(11) NOT NULL,
+  `stock` INT(11) NOT NULL DEFAULT 0,
+  `imagen` VARCHAR(255) DEFAULT NULL,
+  PRIMARY KEY (`id_producto`),
+  KEY `id_categoria` (`id_categoria`),
+  CONSTRAINT `producto_ibfk_1` FOREIGN KEY (`id_categoria`) 
+    REFERENCES `categoria` (`id_categoria`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `producto` VALUES
+(1, 'Camisa Lino Azul', 'Camisa de manga larga en lino fresco, perfecta para el verano.', 45.00, 1, 50, NULL),
+(2, 'Traje de Noche Básico', 'Elegante traje de noche para eventos formales.', 75.00, 2, 20, NULL),
+(3, 'Vestido Primavera', 'Vestido floreado de tela ligera para uso diario.', 30.50, 2, 40, NULL),
+(4, 'Zapatillas Deportivas', 'Zapatillas cómodas y ligeras para correr o entrenar.', 55.99, 4, 80, NULL),
+(5, 'Sudadera Infantil', 'Sudadera con capucha y bolsillo para niños.', 20.00, 3, 60, NULL);
+
+-- --------------------------------------------------------
+-- TABLA carrito
+-- --------------------------------------------------------
+
+CREATE TABLE `carrito` (
+  `id_carrito` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_cliente` INT(11) NOT NULL,
+  `id_producto` INT(11) NOT NULL,
+  `cantidad` INT(11) NOT NULL,
+  `fecha_agregado` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_carrito`),
+  UNIQUE KEY `cliente_producto_unique` (`id_cliente`,`id_producto`),
+  KEY `id_producto` (`id_producto`),
+  CONSTRAINT `carrito_ibfk_1` FOREIGN KEY (`id_cliente`) 
+    REFERENCES `cliente` (`id_cliente`) ON DELETE CASCADE,
+  CONSTRAINT `carrito_ibfk_2` FOREIGN KEY (`id_producto`) 
+    REFERENCES `producto` (`id_producto`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `carrito` VALUES
+(1, 2, 2, 1, CURRENT_TIMESTAMP);
+
+-- --------------------------------------------------------
+-- TABLA pedido
+-- --------------------------------------------------------
+
+CREATE TABLE `pedido` (
+  `id_pedido` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_cliente` INT(11) NOT NULL,
+  `fecha_pedido` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `total_pedido` DECIMAL(10,2) NOT NULL,
+  `estado` ENUM('pendiente','procesando','enviado','completado','cancelado') 
+    NOT NULL DEFAULT 'pendiente',
+  PRIMARY KEY (`id_pedido`),
+  KEY `id_cliente` (`id_cliente`),
+  CONSTRAINT `pedido_ibfk_1` FOREIGN KEY (`id_cliente`) 
+    REFERENCES `cliente` (`id_cliente`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- --------------------------------------------------------
+-- TABLA detalle_pedido
+-- --------------------------------------------------------
+
+CREATE TABLE `detalle_pedido` (
+  `id_detalle` INT(11) NOT NULL AUTO_INCREMENT,
+  `id_pedido` INT(11) NOT NULL,
+  `id_producto` INT(11) NOT NULL,
+  `cantidad` INT(11) NOT NULL,
+  `precio_unitario` DECIMAL(10,2) NOT NULL,
+  PRIMARY KEY (`id_detalle`),
+  KEY `id_pedido` (`id_pedido`),
+  KEY `id_producto` (`id_producto`),
+  CONSTRAINT `detalle_pedido_ibfk_1` FOREIGN KEY (`id_pedido`) 
+    REFERENCES `pedido` (`id_pedido`) ON DELETE CASCADE,
+  CONSTRAINT `detalle_pedido_ibfk_2` FOREIGN KEY (`id_producto`) 
+    REFERENCES `producto` (`id_producto`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
